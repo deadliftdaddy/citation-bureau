@@ -276,6 +276,63 @@ async function closing() {
   }
 }
 
+/* ---------- leaderboard (Google Sheet, see Code.gs) ---------- */
+const BOARD_URL = "https://script.google.com/macros/s/AKfycbyWI4voTFsL777xgL0UmY0d9_RHQyAM3hiIzrHfJwfKXaw57I_YWa_6brXQcZyA1I2DAA/exec", BOARD = "bulk1";
+const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch {} return v || ""; };
+let player = keep("bulk-player");
+if (!/^p[a-f0-9]{32}$/.test(player)) player = keep("bulk-player", "p" + [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join(""));
+/* text/plain keeps this a simple request, which Apps Script needs. */
+async function askBoard(data) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000);
+  try {
+    const r = await fetch(BOARD_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ id: player, ...data }), signal: stop.signal });
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+function boardTable(rows) {
+  if (!rows.length) return el("p", { className: "src-meta", textContent: "No scores yet. Yours could be first." });
+  return el("table", {}, el("caption", { className: "sr", textContent: "Top 10 scores for Case 1" }),
+    el("thead", {}, el("tr", {}, ...["Rank", "Nickname", "Score"].map(t => el("th", { scope: "col", textContent: t })))),
+    el("tbody", {}, ...rows.map((x, i) => el("tr", { className: x.me ? "me" : "" }, el("td", { textContent: i + 1 }), el("td", { textContent: x.name + (x.me ? " (you)" : "") }), el("td", { textContent: `${x.score} / 20` })))));
+}
+async function fillBoard(box) {
+  box.replaceChildren(el("p", { className: "src-meta", textContent: "Loading scores…" }));
+  let out;
+  try { out = boardTable((await askBoard({ action: "list" })).boards[BOARD]); }
+  catch { out = el("p", { className: "src-meta", textContent: "The leaderboard could not be loaded. You can still play." }); }
+  if (!box.dataset.posted) box.replaceChildren(out);
+}
+function boardCard(total) {
+  const nick = el("input", { type: "text", id: "nick", autocomplete: "off", maxLength: 20, value: keep("bulk-nick") });
+  const post = el("button", { type: "submit", className: "btn green", textContent: "Post score" });
+  const msg = el("p", { className: "board-msg" }), box = el("div");
+  msg.setAttribute("role", "status");
+  const form = el("form", { className: "post-row" }, nick, post);
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const name = nick.value.trim();
+    if (post.disabled) return;
+    if (!name) { msg.textContent = "Enter a nickname first."; nick.focus(); return; }
+    keep("bulk-nick", name); post.disabled = true; msg.textContent = "Posting…";
+    try {
+      const r = await askBoard({ action: "post", name, mode: BOARD, score: total });
+      if (r.error) msg.textContent = r.error + ".";
+      else { box.dataset.posted = "1"; box.replaceChildren(boardTable(r.boards[BOARD])); msg.textContent = r.kept ? "Your earlier, higher score stays on the board." : "Your score is on the board."; }
+    } catch { msg.textContent = "The score did not post. Check your connection and try again."; }
+    post.disabled = false;
+  };
+  fillBoard(box);
+  return el("div", { className: "card" }, el("h2", { textContent: "Leaderboard" }),
+    el("label", { htmlFor: "nick", textContent: "Nickname", style: "margin-top:.75rem" }), form,
+    el("p", { className: "src-meta", textContent: "Posting is optional. Anyone with the game link can see the nickname, so don’t use your real name." }), msg, box);
+}
+function openBoard() {
+  const box = el("div"), shut = el("button", { type: "button", textContent: "Close" });
+  const d = el("dialog", {}, el("div", { className: "record-head" }, el("h2", { textContent: "Leaderboard", id: "board-h" }), shut), box);
+  d.setAttribute("aria-labelledby", "board-h"); shut.onclick = () => d.close(); d.onclose = () => d.remove();
+  document.body.append(d); d.showModal(); fillBoard(box);
+}
+
 /* ---------- score ---------- */
 function score() {
   const m = k => S.miss[k] || 0, rows = [];
@@ -299,6 +356,7 @@ function results() {
   $("title").replaceChildren(el("div", { className: "results" },
     el("div", { className: "banner" }, el("div", {}, h, el("p", { className: "score", textContent: `${r.total} / ${r.max}` }), el("p", { textContent: `Credibility: ${level}. ${new Date().toLocaleDateString("en-US", { dateStyle: "long" })}` })), el("img", { src: "img/bulk-flex.webp", alt: "" })),
     el("div", { className: "card" }, el("label", { htmlFor: "who", textContent: "Your name, for a screenshot" }), name, el("p", { className: "src-meta", textContent: "Your name stays on this screen. It isn’t saved or sent anywhere." })),
+    boardCard(r.total),
     el("div", { className: "card" }, el("table", {}, el("caption", { textContent: "How you scored" }),
       el("thead", {}, el("tr", {}, ...["Skill", "Review it in", "Points"].map(t => el("th", { scope: "col", textContent: t })))),
       el("tbody", {}, ...r.rows.map(x => el("tr", {}, el("td", { textContent: x[0] }), el("td", { textContent: REFS[x[1]] }), el("td", { textContent: `${x[2]} / ${x[3]}` }))))), again),
@@ -322,13 +380,14 @@ function cover() {
   const start = el("button", { type: "button", className: "btn green", textContent: saved ? "Start over" : "Start the case" });
   start.onclick = () => { S = fresh(); store.clear(); play(); };
   const cont = saved && el("button", { type: "button", className: "btn", textContent: "Continue" });
+  const top = el("button", { type: "button", className: "btn", textContent: "Leaderboard" }); top.onclick = openBoard;
   if (cont) cont.onclick = () => { S = saved; play(); };
   $("title").replaceChildren(el("div", { className: "cover" },
     el("div", { className: "cover-text" },
       el("h1", { textContent: "The Credible Bulk: Burden of Proof" }),
       el("p", { className: "sub", textContent: "Case 1: The Nap Nook on Trial" }),
       el("p", { className: "what", textContent: "Gainos wants to close the library’s nap room. Collect sources, question his witnesses, and cite the evidence that proves them wrong. Plan on 10 to 15 minutes." }),
-      el("div", { className: "btns" }, cont, start),
+      el("div", { className: "btns" }, cont, start, top),
       el("p", { className: "fine", textContent: "The sources in this case are fictional. The rules come from Joining the Conversation: Moves for Academic Writing by David Vonk (CC BY 4.0)." })),
     el("div", { className: "cover-art" }, el("img", { className: "hero", src: "img/bulk-point.webp", alt: "The Credible Bulk, a green-skinned, bald, goateed bodybuilder in glasses, a purple blazer, and a CITE IT tank top, pointing at you." }))));
 }

@@ -113,6 +113,10 @@ caption { text-align: left; font-weight: 700; color: var(--purple); font-size: 1
 th, td { text-align: left; padding: .5rem .625rem; border-bottom: 1px solid #ccc; vertical-align: top; }
 thead th { background: var(--lav); }
 td:last-child, thead th:last-child { text-align: right; white-space: nowrap; }
+.post-row { display: flex; flex-wrap: wrap; gap: .625rem; align-items: center; margin: .25rem 0 .5rem; }
+.results .post-row input { flex: 1 1 12rem; margin: 0; }
+.board-msg { font-weight: 700; min-height: 1.5em; margin-top: .375rem; }
+tr.me td { background: var(--mint); font-weight: 700; }
 .wc { margin-top: .75rem; }
 .wc h3 { text-align: center; color: var(--ink); font-weight: 400; }
 .wc p { padding-left: 2.5rem; text-indent: -2.5rem; line-height: 2; overflow-wrap: anywhere; }
