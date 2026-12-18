@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Citation Bureau</title>
+<meta name="claude:search" content="A detective-themed MLA 9 citation practice game for college students. Players build works-cited entries from tiles and punctuation, or find and name errors in flawed citations, then see an explanation for every miss and a leaderboard of best scores. Oxblood and manila case-file look with an owl detective. Also known as an MLA quiz, citation game or works cited practice.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=Zilla+Slab:ital,wght@0,500;0,700;1,500&display=swap">
+<style>
+:root{color-scheme:light;--wine:#5b1526;--deep:#3f0d1a;--manila:#f4cf7c;--paper:#fffdf8;--ink:#26121a;--soft:#6b4f58;--teal:#0b6b70;--mint:#d3efe9;--bad:#a8201a;--pink:#fbe0dc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--wine);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.cite{font-family:"Zilla Slab",Rockwell,Georgia,serif}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(36px,6vw,52px);line-height:1.05}h2{font-size:28px;line-height:1.15}h3{font-size:20px;line-height:1.25}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:6px;padding:8px 16px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #1aa3a8;outline-offset:2px}
+header,main{max-width:1080px;margin:auto;padding:0 max(16px,4vw)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff;padding-block:14px}
+header button{background:none;padding-inline:0;font:700 20px "Zilla Slab",serif}
+main{padding-bottom:56px}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;align-items:end;color:#fff}
+.hero p{margin:14px 0 24px;max-width:46ch;font-size:17px}
+.hero svg{display:block;width:100%;max-height:330px}
+.file{background:var(--manila);border-radius:4px 14px 10px 10px;padding:clamp(16px,3vw,28px);box-shadow:0 10px 0 var(--deep)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.modes button{background:var(--paper);text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;justify-content:space-between}
+.modes button:hover{background:var(--mint)}
+.modes b{color:var(--teal)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;color:#fff;margin-top:40px}
+.two ul,.board{padding:0;margin:12px 0 0;list-style:none}
+.two li{padding:9px 0;border-top:1px solid #ffffff40}
+.bar{display:block;height:8px;background:#ffffff2e;border-radius:4px;margin-top:5px}.bar i{display:block;height:100%;background:var(--manila);border-radius:4px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.tabs button{background:var(--deep);color:#fff;padding-inline:12px}.tabs [aria-pressed=true]{background:var(--manila);color:var(--ink)}
+.board li{display:flex;gap:12px}.board li span:nth-child(2){flex:1;overflow-wrap:anywhere}.me{font-weight:700;color:var(--manila)}
+.note{font-size:14px}
+.top{display:flex;justify-content:space-between;align-items:end;gap:12px;color:#fff;margin:4px 0 14px}
+.owl{width:92px;flex:none;margin-bottom:-14px}
+.src{background:var(--paper);padding:16px;margin:14px 0 18px;border-radius:4px;display:grid;grid-template-columns:auto 1fr;gap:4px 18px}
+.src dt{color:var(--soft)}.src dd{margin:0;overflow-wrap:anywhere;font-weight:600}
+.tray,.line{display:flex;flex-wrap:wrap;gap:8px}
+.line{background:var(--paper);min-height:96px;padding:14px;border:2px dashed #8d6a23;border-radius:4px;margin:8px 0 12px;align-items:center;align-content:flex-start}
+.cite{font-size:19px;line-height:1.5;overflow-wrap:anywhere}
+.tile{background:#fff;border:1px solid #8d6a23;box-shadow:0 2px 0 #8d6a23;text-align:left}
+.pc{display:inline-flex;max-width:100%;align-items:center}.pc .tile{border-radius:6px 0 0 6px}.pc[data-sel] .tile{background:var(--mint)}
+.pun{width:44px;flex:none;padding:0;background:var(--teal);color:#fff;font:700 24px/1 "Zilla Slab",serif;border-radius:0 6px 6px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.go{background:var(--teal);color:#fff;font-weight:700;padding-inline:22px}.alt{background:#ffffffa6}
+.seg{background:none;padding:4px 6px;display:inline;border-radius:3px;text-align:left}.seg:hover{background:#f4cf7c80}.seg[data-flag]{background:var(--pink);box-shadow:inset 0 -3px 0 var(--bad)}
+.ev{background:var(--paper);padding:18px;border-radius:4px;margin:14px 0}
+.rules{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.rules button{background:#fff;border:1px solid #8d6a23}.rules [aria-pressed=true]{background:var(--teal);color:#fff}
+.fb{background:var(--paper);padding:18px;border-radius:4px;margin-top:18px}.fb ul{padding-left:20px;margin:12px 0 0}.fb li{margin-bottom:8px}
+.key{background:var(--mint);padding:12px 14px 12px 46px;text-indent:-32px;margin:12px 0}
+.parts{display:flex;flex-wrap:wrap;gap:6px 20px;font-weight:600}
+input{min-height:44px;border:1px solid #8d6a23;border-radius:6px;background:#fff;padding:8px 12px;font-size:16px;width:220px;max-width:100%}
+.big{font:700 72px/1 "Zilla Slab",serif}
+@media(max-width:680px){.modes,.two{grid-template-columns:1fr}.hero{grid-template-columns:1fr 130px}.hero svg{align-self:end}.src{grid-template-columns:1fr}.src dd{margin-bottom:6px}.owl{width:70px}}
+@media(max-width:430px){.hero{grid-template-columns:1fr}.hero svg{height:170px}}
+</style>
+</head>
+<body>
+<header><button id="home">The Citation Bureau</button><span id="prog" role="status"></span></header>
+<main id="app"></main>
+<script>
+{
+// The web app address from Apps Script goes between the quotes.
+const LEADERBOARD_URL='https://script.google.com/macros/s/AKfycbyWI4voTFsL777xgL0UmY0d9_RHQyAM3hiIzrHfJwfKXaw57I_YWa_6brXQcZyA1I2DAA/exec';
+
+// ---------- Question bank (MLA 9). *asterisks* = italics. All sources are fictional. ----------
+// Builder parts: [element, correct text, punctuation after it, wrong version, why the correct one is right]
+const BUILD=[
+{type:'Print book',src:[['Publisher','Northgate Press, Chicago'],['Title','The Quiet Archive'],['Written by','Lena Okafor'],['Copyright','2021']],
+ parts:[['Author','Okafor, Lena','.','Lena Okafor','Reverse the first author’s name so the entry alphabetizes by surname.'],['Title','*The Quiet Archive*','.','“The Quiet Archive”','A book stands alone, so its title is italicized.'],['Publisher','Northgate Press',','],['Date','2021','.']],
+ extra:['Chicago','MLA 9 leaves out the city of publication for most modern books.']},
+{type:'Journal article from a database',src:[['Found in','JSTOR'],['Article','Flood Memory and the Modern Waterfront'],['Journal','Journal of Coastal Cities, volume 14, issue 2'],['Authors, in order','Marcus Reyes; Dana Whitlock'],['Issue date','Spring 2022'],['Pages','88 to 109'],['DOI','10.5555/jcc.2022.0142']],
+ parts:[['Author','Reyes, Marcus, and Dana Whitlock','.','Reyes, Marcus, and Whitlock, Dana','Only the first author’s name is reversed.'],['Title','“Flood Memory and the Modern Waterfront”','.','*Flood Memory and the Modern Waterfront*','An article sits inside a journal, so its title takes quotation marks.'],['Container','*Journal of Coastal Cities*',','],['Volume','vol. 14',','],['Issue','no. 2',','],['Date','spring 2022',','],['Pages','pp. 88-109','.','pages 88-109','Abbreviate a page range as “pp.”'],['Database','*JSTOR*',','],['DOI','https://doi.org/10.5555/jcc.2022.0142','.']]},
+{type:'Textbook with three authors',src:[['Edition','Third'],['Title','Statistics for Skeptics'],['Authors, in order','Priya Chandra; Tom Beck; Ana Ruiz'],['Publisher','Fairmont University Press'],['Copyright','2020']],
+ parts:[['Author','Chandra, Priya, et al','.','Chandra, Priya, Tom Beck, and Ana Ruiz','With three or more authors, give the first and then “et al.”'],['Title','*Statistics for Skeptics*','.'],['Edition','3rd ed.',','],['Publisher','Fairmont UP',',','Fairmont University Press','Shorten “University Press” to “UP.”'],['Date','2020','.']]},
+{type:'Article on a website',src:[['Site','The Urban Field Guide'],['Posted','March 12, 2023'],['Headline','Why Cities Are Planting Rooftop Meadows'],['By','Sara Lindqvist'],['Address','www.urbanfieldguide.example/rooftop-meadows']],
+ parts:[['Author','Lindqvist, Sara','.'],['Title','“Why Cities Are Planting Rooftop Meadows”','.','*Why Cities Are Planting Rooftop Meadows*','A page is part of a larger site, so its title takes quotation marks.'],['Container','*The Urban Field Guide*',','],['Date','12 Mar. 2023',',','March 12, 2023','Use day-month-year order and abbreviate long month names.'],['URL','www.urbanfieldguide.example/rooftop-meadows','.']],
+ extra:['Online article','The container and URL already show that the source is online.']},
+{type:'Story in an anthology',src:[['Book','New Voices in Desert Writing'],['Editor','Claire Dunmore'],['Story','Maps of Salt'],['Story by','Omar Haddad'],['Publisher','Saltcedar Books'],['Copyright','2019'],['Pages','45 to 61']],
+ parts:[['Author','Haddad, Omar','.'],['Title','“Maps of Salt”','.','*Maps of Salt*','A story inside a collection takes quotation marks.'],['Container','*New Voices in Desert Writing*',','],['Contributor','edited by Claire Dunmore',',','ed. Claire Dunmore','MLA 9 spells out contributor roles: “edited by.”'],['Publisher','Saltcedar Books',','],['Date','2019',','],['Pages','pp. 45-61','.']]},
+{type:'Film',src:[['Studio','Bluewater Pictures'],['Released','2018'],['Title','The Lantern Keeper'],['Director','Ines Moreau']],
+ parts:[['Title','*The Lantern Keeper*','.','“The Lantern Keeper”','A film stands alone, so its title is italicized.'],['Contributor','Directed by Ines Moreau',','],['Production company','Bluewater Pictures',','],['Date','2018','.']],
+ extra:['DVD','MLA 9 does not require the medium of publication.']},
+{type:'News story with no byline',src:[['Address','www.marlowdaily.example/river-trail'],['Newspaper','Marlow Daily News'],['Headline','City Council Approves River Trail'],['Posted','September 4, 2024']],
+ parts:[['Title','“City Council Approves River Trail”','.'],['Container','*Marlow Daily News*',',','“Marlow Daily News”','A newspaper is a container, so its title is italicized.'],['Date','4 Sept. 2024',',','September 4, 2024','Use day-month-year order and abbreviate long month names.'],['URL','www.marlowdaily.example/river-trail','.']],
+ extra:['Anonymous','When no author is given, skip that element and begin with the title.']},
+{type:'Online video',src:[['Uploaded by','Earth Explained'],['Watched on','YouTube'],['Video','How Glaciers Carve Valleys'],['Date','June 9, 2022'],['Address','www.youtube.com/watch?v=practice01']],
+ parts:[['Title','“How Glaciers Carve Valleys”','.'],['Container','*YouTube*',',','“YouTube”','The site is the container, so it is italicized.'],['Contributor','uploaded by Earth Explained',','],['Date','9 June 2022',',','9 Jun. 2022','May, June, and July are never abbreviated.'],['URL','www.youtube.com/watch?v=practice01','.']]},
+{type:'Translated novel',src:[['Translator','Joan Ferris'],['Title','The Orchard at Midnight'],['Publisher','Penrose House'],['Copyright','2016'],['Written by','Rafael Castellanos']],
+ parts:[['Author','Castellanos, Rafael','.'],['Title','*The Orchard at Midnight*','.'],['Contributor','Translated by Joan Ferris',',','Trans. Joan Ferris','MLA 9 spells out contributor roles: “translated by.”'],['Publisher','Penrose House',','],['Date','2016','.']]},
+{type:'E-book',src:[['Title','Signal and Shore'],['Format','E-book'],['Publisher','Larkspur Press'],['Written by','Ken Ito'],['Copyright','2022']],
+ parts:[['Author','Ito, Ken','.','Ken Ito','Reverse the first author’s name so the entry alphabetizes by surname.'],['Title','*Signal and Shore*','.'],['Version','E-book ed.',','],['Publisher','Larkspur Press',','],['Date','2022','.']],
+ extra:['Read on a tablet','Your reading device is not a citation element.']}
+];
+// Detective segments: text, or [flawed text, rule, correction, why]
+const RULES={name:'Author names',title:'Title formatting',punct:'Punctuation',date:'Date format',abbr:'Abbreviations',order:'Element order',extra:'Unneeded information'};
+const DETECT=[
+{type:'Print book',seg:[['Priya Nair.','name','Nair, Priya.','Reverse the first author’s name.'],'*Walking the Grid*.',['Boston:','extra','(delete it)','MLA 9 leaves out the city for most modern books.'],'Halden Press,','2017.']},
+{type:'Journal article',seg:['Boateng, Kwame.',['*Listening to Small Rivers*.','title','“Listening to Small Rivers.”','An article sits inside a journal, so it takes quotation marks.'],'*Freshwater Quarterly*,',['volume 9,','abbr','vol. 9,','Shorten “volume” to “vol.”'],'no. 3,','2020,','pp. 14-32.']},
+{type:'Article on a website',seg:['Ferrante, Julia.',['“The Return of the Night Train”.','punct','“The Return of the Night Train.”','The period goes inside the closing quotation mark.'],'*Railway Commons*,',['October 5, 2023,','date','5 Oct. 2023,','Use day-month-year order and abbreviate long month names.'],'www.railwaycommons.example/night-train.']},
+{type:'Story in an anthology',seg:['Osei, Daniel.','“Harbor Songs.”','*Tides: An Anthology*,','edited by Mei Tanaka,',['2015, Gull Press,','order','Gull Press, 2015,','The publisher comes before the publication date.'],['p. 101-18.','abbr','pp. 101-18.','Use “pp.” for more than one page.']]},
+{type:'Book with two authors',seg:['Alvarez, Nina, and Paul Keane.','*The Commuter’s Atlas*.','2nd ed.,','Redfern UP,','2019.']},
+{type:'Book with two authors',seg:[['Morris, Jean, and Patel, Anil.','name','Morris, Jean, and Anil Patel.','Only the first author’s name is reversed.'],'*Teaching in Public*.',['Elmstead University Press,','abbr','Elmstead UP,','Shorten “University Press” to “UP.”'],'2022.']},
+{type:'Film',seg:[['“The Glass Harbor.”','title','*The Glass Harbor*.','A film stands alone, so its title is italicized.'],'Directed by Tomas Lind,',['Northlight Studios.','punct','Northlight Studios,','A comma separates the production company from the date.'],'2014.']},
+{type:'Journal article from a database',seg:[['Sato, Emi, Luis Ortega, and Fay Dunn.','name','Sato, Emi, et al.','With three or more authors, give the first and then “et al.”'],'“Sleep and Memory in First-Year Students.”','*Journal of Campus Health*,','vol. 31,','no. 1,','Jan. 2021,','pp. 5-22.','*ProQuest*,','https://doi.org/10.5555/jch.2021.31.',['Web.','extra','(delete it)','MLA 9 does not require the medium of publication.']]},
+{type:'Web page with no author or date',seg:[['Anonymous.','extra','(delete it)','With no author given, begin with the title.'],'“Community Fridges Explained.”','*Mutual Aid Notebook*,',['n.d.,','extra','(delete it)','MLA 9 simply omits a missing date. An access date is helpful here.'],'www.mutualaidnotebook.example/fridges.','Accessed 14 Feb. 2024.']},
+{type:'Translated novel',seg:['Moreno, Elisa.',['*The weight of paper*.','title','*The Weight of Paper*.','Capitalize the main words of a title.'],'Translated by Hugh Lane,','Corvid Editions,','2011.']}
+];
+const MODES={build:['Citation Builder','Put the pieces in order and add the punctuation.','5 cases, 500 points'],detect:['Citation Detective','Find each error and name the rule it breaks.','5 cases, 500 points'],full:['Full Shift','Alternate between building and detecting.','6 cases, 600 points']};
+const LESSON={order:'Element order',punct:'Punctuation',format:'Names, titles and abbreviations',name:'Author names',title:'Title formatting',date:'Date format',abbr:'Abbreviations',extra:'Unneeded information'};
+
+// ---------- Helpers and state ----------
+const $=q=>document.querySelector(q),app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rich=s=>esc(s).replace(/\*(.+?)\*/g,'<em>$1</em>');
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('cb-'+k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem('cb-'+k,JSON.stringify(v))}catch{}};
+let skills=load('skills',{}),best=load('best',{}),missed=load('missed',{}),nick=load('nick','');
+let player=load('player','');if(!player){player='p'+[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');save('player',player)}
+let S={view:'home'},tab='build',boards=null,boardMsg=LEADERBOARD_URL?'Loading scores…':'The leaderboard is not connected yet.',postMsg='',posting=false;
+
+const owl=mood=>`<g><ellipse cx="100" cy="196" rx="66" ry="10" fill="#2b0711"/><path d="M42 118c0-42 24-62 58-62s58 20 58 62c0 48-24 76-58 76s-58-28-58-76z" fill="#a9683f"/><path d="M128 64c20 10 30 28 30 54 0 48-24 76-58 76 30-18 44-70 28-130z" fill="#8a4f2d"/><path d="M66 140c0-14 14-22 34-22s34 8 34 22c0 30-14 50-34 50s-34-20-34-50z" fill="#f3dcb4"/><path d="M78 142q7 8 14 0m16 0q7 8 14 0m-30 16q8 8 16 0" fill="none" stroke="#a9683f" stroke-width="4" stroke-linecap="round"/><circle cx="76" cy="92" r="24" fill="#fff5df"/><circle cx="124" cy="92" r="24" fill="#fff5df"/>${mood==='good'?'<path d="M64 95q12-15 24 0m24 0q12-15 24 0" fill="none" stroke="#26121a" stroke-width="6" stroke-linecap="round"/>':`<circle cx="${mood==='bad'?76:80}" cy="${mood==='bad'?98:92}" r="11" fill="#26121a"/><circle cx="${mood==='bad'?124:120}" cy="${mood==='bad'?98:92}" r="11" fill="#26121a"/><circle cx="84" cy="88" r="4" fill="#fff"/><circle cx="124" cy="88" r="4" fill="#fff"/>`}<path d="M92 104h16l-8 16z" fill="#f4a83a"/><path d="M34 66q66-24 132 0-66 18-132 0z" fill="#12585c"/><path d="M60 60c2-34 14-46 26-42 10 3 18 3 28 0 14-4 24 8 26 42-26-8-54-8-80 0z" fill="#17777c"/><path d="M59 60q41-13 82 0l-1-13q-40-11-80 0z" fill="#f4cf7c"/><path d="M78 192v8m10-8v8m24-8v8m10-8v8" stroke="#f4a83a" stroke-width="6" stroke-linecap="round"/></g>`;
+const face=m=>`<svg class="owl" viewBox="25 10 150 195" aria-hidden="true">${owl(m)}</svg>`;
+const scene=`<svg viewBox="0 0 400 310" role="img" aria-label="An owl detective in a teal hat at a desk, under a lamp, beside a magnifying glass"><path d="M292 72 120 270h280z" fill="#f4cf7c" opacity=".22"/><path d="M0 262h400v48H0z" fill="#2b0711"/><path d="M0 262h400v9H0z" fill="#86283c"/><g transform="translate(62 68)">${owl('')}</g><path d="M372 262V92l-64-42" fill="none" stroke="#17777c" stroke-width="9" stroke-linejoin="round"/><path d="M340 258h60v10h-60z" fill="#12585c"/><path d="m318 30 30 38-72 34c-8-32 12-64 42-72z" fill="#17777c"/><path d="m276 102 72-34c4 16-62 48-72 34z" fill="#fff0c0"/><path d="m16 244 74-10 12 26H10z" fill="#f4cf7c"/><path d="m22 236 64-9 8 24-72 6z" fill="#fffdf8"/><path d="m34 243 42-5m-40 11 30-3" stroke="#a9683f" stroke-width="3"/><circle cx="284" cy="226" r="30" fill="#d3efe9" opacity=".85"/><circle cx="284" cy="226" r="30" fill="none" stroke="#f4a83a" stroke-width="7"/><path d="m262 248-30 26" stroke="#86283c" stroke-width="12" stroke-linecap="round"/><path d="M268 220q4-12 16-13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>`;
+
+// Missed cases come up first, the rest are random.
+const pick=(bank,kind,n)=>bank.map((_,i)=>[i,Math.random()+(missed[kind+i]?.6:0)]).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>({kind,i:x[0]}));
+function start(mode){
+  let q=mode==='full'?[]:pick(mode==='build'?BUILD:DETECT,mode,5);
+  if(mode==='full'){const a=pick(BUILD,'build',3),b=pick(DETECT,'detect',3);a.forEach((x,i)=>q.push(x,b[i]))}
+  else q=shuffle(q);
+  S={view:'case',mode,q,n:0,total:0,log:{}};postMsg='';deal();
+}
+function deal(){
+  const c=S.q[S.n];S.done=null;S.sel=null;
+  if(c.kind==='build'){
+    const b=BUILD[c.i],t=[];
+    b.parts.forEach(([k,good,,bad])=>{t.push({k,t:good,ok:1});if(bad)t.push({k,t:bad,ok:0})});
+    if(b.extra)t.push({k:'x',t:b.extra[0],ok:0});
+    S.tiles=shuffle(t);S.line=[];
+  }else S.flags={};
+  render();scrollTo(0,0);
+}
+const note=(k,ok)=>{(S.log[k]??=[0,0])[1]++;if(ok)S.log[k][0]++;(skills[k]??=[0,0])[1]++;if(ok)skills[k][0]++};
+const lcs=(a,b)=>{const m=Array(b.length+1).fill(0);for(const x of a){let d=0;b.forEach((y,j)=>{const u=m[j+1];m[j+1]=x===y?d+1:Math.max(u,m[j]);d=u})}return m[b.length]};
+
+function gradeBuild(b,tiles,line){
+  const want=b.parts.map(p=>p[0]),got=line.map(l=>tiles[l.id]),keys=got.map(g=>g.k),fix=[];
+  const order=lcs(keys,want)/Math.max(want.length,keys.length);
+  const missing=want.filter(k=>!keys.includes(k));
+  if(missing.length)fix.push('Missing: '+missing.join(', ').toLowerCase()+'.');
+  if(keys.includes('x'))fix.push(`Leave out “${b.extra[0]}.” ${b.extra[1]}`);
+  if(new Set(keys).size<keys.length)fix.push('Use only one version of each element.');
+  const present=want.filter(k=>keys.includes(k)),seq=keys.filter((k,i)=>k!=='x'&&keys.indexOf(k)===i);
+  if(seq.join()!==present.join())fix.push('Correct order: '+want.join(' → ')+'.');
+  let pOk=0,fOk=0,fAll=0;const pBad=[];
+  for(const [k,good,p,bad,why] of b.parts){
+    const at=line.filter(l=>tiles[l.id].k===k),pk=at.length>0&&at.every(l=>l.p===p);
+    if(pk)pOk++;else if(at.length)pBad.push(`${k.toLowerCase()} ends with a ${p==='.'?'period':'comma'}`);
+    if(bad){fAll++;const ok=at.length>0&&at.every(l=>tiles[l.id].ok);if(ok)fOk++;else fix.push(`Use ${good}${/[.”]$/.test(good)?'':'.'} ${why}`)}
+  }
+  if(pBad.length)fix.push('Punctuation: '+pBad.join('; ')+'.');
+  const ps=pOk/want.length,fs=fAll?fOk/fAll:1;
+  const parts=[['Order',Math.round(order*40),40],['Punctuation',Math.round(ps*30),30],['Format',Math.round(fs*30),30]];
+  return{score:parts.reduce((s,p)=>s+p[1],0),parts,fix,ok:{order:order===1,punct:ps===1,format:fs===1}};
+}
+function gradeDetect(d,flags){
+  const errs=d.seg.map((s,i)=>Array.isArray(s)?i:-1).filter(i=>i>=0),fix=[],ok=[];
+  const wrong=Object.keys(flags).filter(i=>!errs.includes(+i));let found=0,named=0;
+  for(const i of errs){const [bad,r,good,why]=d.seg[i],f=i in flags,n=flags[i]===r;if(f)found++;if(n)named++;ok.push([r,n]);
+    fix.push(`${f?(n?'Solved':'Found, but the rule is '+RULES[r].toLowerCase()):'Missed'}: ${bad} → ${good} ${why}`)}
+  wrong.forEach(i=>fix.push(`False alarm: ${d.seg[i]} was already correct.`));
+  if(!errs.length&&!wrong.length)fix.push('This citation was clean. Good restraint.');
+  const n=errs.length,a=n?Math.round(found/n*70):70,b=n?Math.round(named/n*30):30,pen=Math.min(a+b,wrong.length*15);
+  return{score:a+b-pen,parts:[['Errors found',a,70],['Rules named',b,30],['False alarms',-pen,0]],fix,ok};
+}
+function submit(){
+  const c=S.q[S.n];let r;
+  if(c.kind==='build'){r=gradeBuild(BUILD[c.i],S.tiles,S.line);for(const k in r.ok)note(k,r.ok[k])}
+  else{r=gradeDetect(DETECT[c.i],S.flags);r.ok.forEach(([k,o])=>note(k,o))}
+  S.done=r;S.total+=r.score;S.sel=null;
+  if(r.score<100)missed[c.kind+c.i]=1;else delete missed[c.kind+c.i];
+  save('missed',missed);save('skills',skills);render();$('#fb').focus();
+}
+function next(){
+  if(++S.n<S.q.length)return deal();
+  S.view='end';S.record=S.total>(best[S.mode]??-1);
+  if(S.record){best[S.mode]=S.total;save('best',best)}
+  tab=S.mode;render();scrollTo(0,0);
+}
+
+// ---------- Screens ----------
+const boardHTML=()=>{
+  const list=boards?.[tab]||[];
+  return `<h2>Leaderboard</h2><div class="tabs">${Object.keys(MODES).map(m=>`<button id="tab-${m}" data-tab="${m}" aria-pressed="${tab===m}">${MODES[m][0]}</button>`).join('')}</div>
+  <ol class="board">${list.map((r,i)=>`<li class="${r.me?'me':''}"><span>${i+1}</span><span>${esc(String(r.name).slice(0,20))}</span><span>${esc(r.score)}</span></li>`).join('')||`<li>${boards?'No scores yet. The top spot is open.':esc(boardMsg)}</li>`}</ol>
+  <p class="note" style="margin-top:10px">Your best on this device: ${best[tab]??'none yet'}</p>`};
+const skillHTML=src=>{const ks=Object.keys(LESSON).filter(k=>src[k]?.[1]).sort((a,b)=>src[a][0]/src[a][1]-src[b][0]/src[b][1]);
+  return ks.length?`<ul>${ks.map(k=>{const [a,b]=src[k],p=Math.round(a/b*100);return `<li>${LESSON[k]}: ${a} of ${b}<span class="bar"><i style="width:${p}%"></i></span></li>`}).join('')}</ul>`:'<p style="margin-top:12px">Solve a case and the rules you need to practice will appear here, weakest first. Cases you miss are more likely to come back.</p>'};
+function home(){return `<section class="hero"><div><h1>Every source leaves evidence.</h1><p>Practice MLA 9 works-cited entries by solving cases. There is no timer, and every miss comes with the rule behind it.</p></div>${scene}</section>
+  <section class="file"><div class="modes">${Object.entries(MODES).map(([k,m])=>`<button id="m-${k}" data-mode="${k}"><h3>${m[0]}</h3><span>${m[1]}</span><b>${m[2]}</b></button>`).join('')}</div></section>
+  <section class="two"><div><h2>Your rule record</h2>${skillHTML(skills)}</div><div id="board">${boardHTML()}</div></section><p class="note" style="color:#fff;margin-top:28px">All sources in the game are fictional practice examples.</p>`}
+const withP=(t,p)=>t.endsWith('”')?rich(t.slice(0,-1))+p+'”':rich(t)+p;
+function caseView(){
+  const c=S.q[S.n],d=S.done,b=(c.kind==='build'?BUILD:DETECT)[c.i],dis=d?'disabled':'';let h;
+  if(c.kind==='build'){
+    const used=S.line.map(l=>l.id);
+    h=`<h2>Build the works-cited entry</h2><p>${b.type}. Some pieces are decoys.</p><dl class="src">${b.src.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <h3>Your citation</h3><div class="line" id="line">${S.line.map((l,i)=>`<span class="pc" ${S.sel===i?'data-sel':''}><button class="tile cite" id="p${l.id}" data-sel-i="${i}" draggable="${!d}" aria-pressed="${S.sel===i}" ${dis}>${withP(S.tiles[l.id].t,l.p)}</button><button class="pun" id="u${l.id}" data-pun="${i}" aria-label="Punctuation after this piece: ${{'':'none','.':'period',',':'comma',':':'colon'}[l.p]}. Press to change." ${dis}>${l.p||'+'}</button></span>`).join('')||'<span>Choose a piece below to start.</span>'}</div>
+    ${d?'':`<p class="note">Press a teal button to cycle through period, comma, and colon. Drag a placed piece, or select it, to move it.</p>
+    ${S.sel!=null?`<div class="row"><button class="alt" id="mvL" data-mv="-1" ${S.sel===0?'disabled':''}>Move earlier</button><button class="alt" id="mvR" data-mv="1" ${S.sel===S.line.length-1?'disabled':''}>Move later</button><button class="alt" id="rm" data-rm>Remove</button></div>`:''}
+    <h3 style="margin:18px 0 8px">Pieces</h3><div class="tray">${S.tiles.map((t,i)=>used.includes(i)?'':`<button class="tile cite" id="t${i}" data-add="${i}" draggable="true">${rich(t.t)}</button>`).join('')}</div>
+    <div class="row"><button class="go" id="submit" ${S.line.length?'':'disabled'}>Check citation</button><button class="alt" id="clear" ${S.line.length?'':'disabled'}>Start over</button></div>`}`;
+  }else{
+    h=`<h2>Inspect this citation</h2><p>${b.type}. It may have up to three errors, or none. Select each flawed part, then name the rule.</p>
+    <div class="ev cite">${b.seg.map((s,i)=>`<button class="seg cite" id="s${i}" data-seg="${i}" ${i in S.flags?'data-flag':''} aria-pressed="${i in S.flags}" ${dis}>${rich(Array.isArray(s)?s[0]:s)}</button>`).join(' ')}</div>
+    ${d?'':`${S.sel!=null?`<h3>Which rule does this part break?</h3><div class="rules">${Object.entries(RULES).map(([k,v])=>`<button id="r-${k}" data-rule="${k}" aria-pressed="${S.flags[S.sel]===k}">${v}</button>`).join('')}<button id="unflag" data-unflag>Remove flag</button></div>`:''}
+    <div class="row"><button class="go" id="submit" ${Object.values(S.flags).includes('')?'disabled':''}>${Object.keys(S.flags).length?'File report':'Report no errors'}</button>${Object.values(S.flags).includes('')?'<span>Name a rule for each flagged part first.</span>':''}</div>`}`;
+  }
+  if(d){const good=c.kind==='build'?b.parts.map(p=>withP(p[1],p[2])).join(' '):b.seg.map(s=>Array.isArray(s)?(s[2][0]==='('?'':s[2]):s).filter(Boolean).map(rich).join(' ');
+    h+=`<section class="fb" id="fb" tabindex="-1"><h2>${d.score===100?'Case closed':d.score>=70?'Strong lead':'Back to the evidence'}: ${d.score} points</h2><div class="parts">${d.parts.filter(p=>p[2]||p[1]).map(p=>`<span>${p[0]} ${p[1]}${p[2]?' of '+p[2]:''}</span>`).join('')}</div><p class="key cite">${good}</p>${d.fix.length?`<ul>${d.fix.map(f=>`<li>${rich(f)}</li>`).join('')}</ul>`:'<p>Every element, mark, and format is right.</p>'}<div class="row"><button class="go" id="next">${S.n+1<S.q.length?'Next case':'See results'}</button></div></section>`}
+  return `<div class="top"><h1 style="font-size:32px">${MODES[S.mode][0]}</h1>${face(d?(d.score>=70?'good':'bad'):'')}</div><section class="file">${h}</section>`;
+}
+function endView(){const max=S.q.length*100,p=S.total/max;
+  return `<div class="top"><h1>${p>=.9?'Chief Inspector':p>=.75?'Detective':p>=.5?'Investigator':'Rookie'}</h1>${face(p>=.5?'good':'')}</div>
+  <section class="file"><p><span class="big">${S.total}</span> of ${max} points${S.record?', a new best on this device':''}</p>
+  ${LEADERBOARD_URL?`<div class="row"><label for="nick">Leaderboard nickname</label><input id="nick" maxlength="20" autocomplete="off" value="${esc(nick)}"><button class="alt" id="post" ${posting?'disabled':''}>Post score</button></div><p class="note" style="margin-top:8px">Everyone who can open this game sees the nickname, so avoid your full name.</p>`:`<p class="note" style="margin-top:10px">${esc(boardMsg)}</p>`}<p role="status">${esc(postMsg)}</p>
+  <div class="row"><button class="go" id="again">Play again</button><button class="alt" id="menu">Choose another game</button></div></section>
+  <section class="two"><div><h2>Rules in this round</h2>${skillHTML(S.log)}</div><div id="board">${boardHTML()}</div></section>`}
+function render(){
+  const f=document.activeElement?.id;
+  app.innerHTML=S.view==='home'?home():S.view==='case'?caseView():endView();
+  $('#prog').textContent=S.view==='case'?`Case ${S.n+1} of ${S.q.length} · ${S.total} points`:'';
+  if(f)document.getElementById(f)?.focus({preventScroll:true});
+}
+const drawBoard=()=>{const b=$('#board');if(b){const f=document.activeElement?.id;b.innerHTML=boardHTML();if(f)document.getElementById(f)?.focus({preventScroll:true})}};
+
+// ---------- Input ----------
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  if(b.id==='home'||b.id==='menu'){S={view:'home'};render();scrollTo(0,0)}
+  else if(d.tab){tab=d.tab;drawBoard()}
+  else if(d.mode)start(d.mode);
+  else if(b.id==='again')start(S.mode);
+  else if(b.id==='post')post();
+  else if(b.id==='next')next();
+  else if(b.id==='submit')submit();
+  else if(b.id==='clear'){S.line=[];S.sel=null;render()}
+  else if(d.add){S.line.push({id:+d.add,p:''});S.sel=null;render();$('#u'+d.add)?.focus({preventScroll:true})}
+  else if(d.pun){const l=S.line[d.pun],o=['','.',',',':'];l.p=o[(o.indexOf(l.p)+1)%4];render()}
+  else if(d.selI){S.sel=S.sel===+d.selI?null:+d.selI;render()}
+  else if(d.mv){const j=S.sel+ +d.mv;[S.line[S.sel],S.line[j]]=[S.line[j],S.line[S.sel]];S.sel=j;render()}
+  else if('rm' in d){S.line.splice(S.sel,1);S.sel=null;render()}
+  else if(d.seg){const i=+d.seg;if(!(i in S.flags))S.flags[i]='';S.sel=i;render()}
+  else if(d.rule){S.flags[S.sel]=d.rule;render()}
+  else if('unflag' in d){delete S.flags[S.sel];S.sel=null;render()}
+});
+let drag=null;
+document.addEventListener('dragstart',e=>{const b=e.target.closest?.('.tile');if(!b)return;drag=b.dataset.add?{id:+b.dataset.add}:{from:+b.dataset.selI};e.dataTransfer.setData('text/plain','')});
+document.addEventListener('dragover',e=>{if(drag&&e.target.closest('#line'))e.preventDefault()});
+document.addEventListener('dragend',()=>drag=null);
+document.addEventListener('drop',e=>{
+  if(!drag||!e.target.closest('#line'))return;e.preventDefault();
+  let at=[...document.querySelectorAll('.pc')].findIndex(p=>{const r=p.getBoundingClientRect();return e.clientY<r.top||(e.clientY<=r.bottom&&e.clientX<r.left+r.width/2)});
+  if(at<0)at=S.line.length;
+  let it={id:drag.id,p:''};
+  if(drag.from!=null){it=S.line.splice(drag.from,1)[0];if(drag.from<at)at--}
+  S.line.splice(at,0,it);S.sel=null;drag=null;render();
+});
+document.addEventListener('input',e=>{if(e.target.id==='nick'){nick=e.target.value;save('nick',nick)}});
+
+// ---------- Leaderboard (Google Sheet, see Code.gs) ----------
+// text/plain keeps this a simple request, which Apps Script needs.
+async function ask(data){
+  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),20000);
+  try{
+    const r=await fetch(LEADERBOARD_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:player,...data}),signal:stop.signal});
+    const j=await r.json();if(j.boards)boards=j.boards;return j;
+  }finally{clearTimeout(t)}
+}
+async function post(){
+  const name=nick.trim();
+  if(!name){postMsg='Enter a nickname first.';render();$('#nick').focus();return}
+  if(posting)return;
+  const round=S;posting=true;postMsg='Posting…';render();
+  let msg;
+  try{const r=await ask({action:'post',name,mode:S.mode,score:S.total});msg=r.error?r.error+'.':r.kept?'Your earlier, higher score stays on the board.':'Your score is on the board.'}
+  catch{msg='The score did not post. Check your connection and try again.'}
+  posting=false;
+  if(S===round){postMsg=msg;render()}else drawBoard();
+}
+async function connect(){
+  if(!LEADERBOARD_URL)return;
+  try{const r=await ask({action:'list'});if(!r.boards)throw 0}
+  catch{boardMsg='The leaderboard could not be loaded. You can still play.'}
+  drawBoard();
+}
+render();connect();
+}
+</script>
+</body>
+</html>
