@@ -29,6 +29,7 @@ h1, h2, h3, p { margin: 0; }
 #sprite { position: absolute; left: 50%; bottom: -1.25rem; height: min(96%, 38rem); max-width: 96%; object-fit: contain; object-position: bottom; transform: translateX(-50%); filter: drop-shadow(0 .5rem 1rem rgba(0,0,0,.45)); }
 #sprite.in { animation: slide-in .28s ease-out; }
 #sprite.break { animation: shake .5s linear; }
+@media (min-width: 701px) { #sprite[data-edge="left"] { left: 0; transform: none; animation: none; } #sprite[data-edge="right"] { left: auto; right: 0; transform: none; animation: none; } }
 @keyframes slide-in { from { transform: translateX(calc(-50% + 2.5rem)); opacity: 0; } }
 @keyframes shake { 0%,100% { transform: translateX(-50%); } 15%,55% { transform: translateX(calc(-50% - .875rem)); } 35%,75% { transform: translateX(calc(-50% + .875rem)); } }
 
@@ -89,14 +90,20 @@ h1, h2, h3, p { margin: 0; }
 #title:empty { display: none; }
 .cover { min-height: 100%; background: linear-gradient(90deg, rgba(28,15,51,.97) 0 45%, rgba(28,15,51,.35)), url(img/bg-court.jpg) center / cover; color: #fff; display: grid; grid-template-columns: 1.1fr 1fr; align-items: end; }
 .cover-text { padding: 2.5rem 0 3rem 2.5rem; align-self: center; position: relative; z-index: 1; }
-.cover h1 { font: 900 clamp(2.5rem, 6vw, 4.75rem)/.98 "Arial Black", Impact, Arial, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
-.cover .sub { font-size: 1.375rem; font-weight: 700; color: #a9f0b8; margin-top: .875rem; }
+.cover h1 { font: 900 clamp(2.25rem, 5vw, 3.75rem)/.98 "Arial Black", Impact, Arial, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
 .cover .what { margin-top: .875rem; max-width: 32rem; }
-.cover .btns { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1.5rem; }
-.cover .btn { font-size: 1.125rem; padding: .75rem 1.5rem; }
-.cover-art { position: relative; height: 100%; min-height: 26rem; }
+.btns { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1rem; }
+.btn.line { border-color: var(--purple); }
+.case { background: rgba(75,46,131,.55); border: 2px solid #8d74bd; border-radius: .75rem; padding: 1rem 1.25rem; margin-top: 1rem; max-width: 34rem; }
+.case h2 { font-size: 1.375rem; line-height: 1.25; margin: .125rem 0 .25rem; }
+.case-meta { color: #a9f0b8; font-weight: 700; font-size: .9375rem; }
+.case ~ .btn { margin-top: 1rem; }
+
+.cover { overflow-x: clip; }
+.cover-text { z-index: 2; }
+.cover-art { position: sticky; bottom: 0; align-self: end; height: 88vh; min-height: 26rem; }
 .cover-art img { position: absolute; bottom: 0; }
-.cover-art .hero { height: min(88%, 44rem); right: -2%; z-index: 1; }
+.cover-art .hero { width: min(125%, 50rem); max-height: 100%; object-fit: contain; object-position: left bottom; left: 0; z-index: 1; }
 .cover .fine { margin-top: 1.5rem; font-size: .9375rem; color: #d9cdee; max-width: 32rem; }
 
 .results { min-height: 100%; background: #F5F5F5; padding: 1.25rem 1rem 2rem; }
@@ -145,10 +152,9 @@ dialog::backdrop { background: rgba(20,10,38,.75); }
   #spots button { position: static; transform: none; }
   .card { padding: 1rem; }
   .cover { grid-template-columns: 1fr; background: linear-gradient(0deg, rgba(28,15,51,.97) 45%, rgba(28,15,51,.3)), url(img/bg-court.jpg) center / cover; }
-  .cover-art { order: -1; min-height: 17rem; height: 42vh; }
-  .cover-art .hero { height: 100%; right: auto; left: 50%; transform: translateX(-50%); }
+  .cover-art { position: relative; order: -1; min-height: 15rem; height: 34vh; }
+  .cover-art .hero { width: auto; max-width: none; height: 100%; left: 50%; transform: translateX(-50%); }
   .cover-text { padding: 1rem 1.25rem 2rem; }
-  .cover .sub { font-size: 1.125rem; }
   .banner { grid-template-columns: 1fr 6.5rem; padding: 1rem; }
   .banner h1 { font-size: 1.375rem; } .score { font-size: 2.25rem; }
   #cutin img { height: 70%; bottom: 8%; }

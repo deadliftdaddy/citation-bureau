@@ -1,34 +1,7 @@
 /* CASE 1: all story text, sources, and answers live here.
    Edit this file to change the case; game.js runs it.
    Every source, author, and statistic in SOURCES is fictional. */
-
-const CAST = {
-  bulk:      { name: "The Credible Bulk", poses: { calm: "bulk-calm", point: "bulk-point", worry: "bulk-worry", flex: "bulk-flex" } },
-  gainos:    { name: "Gainos",            poses: { smug: "gainos-smug", shock: "gainos-shock" } },
-  doms:      { name: "Doctor DOMS",       poses: { smug: "doms-smug", shock: "doms-shock" } },
-  magnetbro: { name: "Magnetbro",         poses: { smug: "magnetbro-smug", shock: "magnetbro-shock" } },
-  goblin:    { name: "Protein Goblin",    poses: { smug: "goblin-smug", shock: "goblin-shock" } },
-  judge:     { name: "Judge Hootsworth",  poses: { calm: "judge" } },
-  you:       { name: "You",               poses: {} }
-};
-
-/* Short keys for places in the course text. */
-const REFS = {
-  par3_6:  "Joining the Conversation, ch. 3, par. 6",
-  par3_7:  "Joining the Conversation, ch. 3, par. 7",
-  par3_8:  "Joining the Conversation, ch. 3, par. 8",
-  par4_4:  "Joining the Conversation, ch. 4, par. 4",
-  par4_11: "Joining the Conversation, ch. 4, par. 11",
-  par6_8:  "Joining the Conversation, ch. 6, par. 8",
-  par7_8:  "Joining the Conversation, ch. 7, par. 8",
-  par14_7: "Joining the Conversation, ch. 14, par. 7",
-  quote:   "Skill Guide: Incorporating Quotations, “Changing a quotation”",
-  period:  "Skill Guide: Incorporating Quotations, “Where the period goes”",
-  mlaErr:  "MLA In-Text Citation Reference, “Common Citation Errors”",
-  mlaTag:  "MLA In-Text Citation Reference, “Method 2: Attributive Tag”",
-  mlaNo:   "MLA In-Text Citation Reference, “What If the Source Has No Author?”"
-};
-
+{
 const SOURCES = {
   okafor: {
     short: "Okafor study",
@@ -297,3 +270,15 @@ const VERDICT = [
   ["bulk", "flex", "That’s how you do it! You read closely, quoted fairly, and cited every lift. I’m proud of you, rookie!"],
   ["gainos", "smug", "Enjoy your naps. I’ll be back for the other half."]
 ];
+
+CASES.push({
+  id: 1, title: "The Nap Nook on Trial", level: "Start here", minutes: "10 to 15 minutes",
+  blurb: "Gainos wants to close the library’s nap room. Question his witnesses and cite the evidence that proves them wrong.",
+  lives: 4, hintAfter: 2, shuffle: false,
+  taunt: "Is that all? My gains remain. Yours do not.",
+  adSource: "snap", adWhy: "That flyer comes from the company selling Pre-Snap. We can’t build our case on an ad.",
+  fiction: "Okafor, Reyes, the survey, and the flyer are fictional, created for practice. Don’t cite them in your own writing.",
+  works: ["survey", "okafor", "reyes"],
+  SOURCES, SPOTS, INTRO, NOOK, NOOK_DONE, WARMUP, WITNESSES, CLOSING_INTRO, CLOSING, VERDICT
+});
+}

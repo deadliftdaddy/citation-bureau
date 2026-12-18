@@ -1,18 +1,21 @@
-/* Runs the case written in case1.js. */
+/* Runs the cases written in case1.js, case2.js, and so on. */
 "use strict";
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
 const calmMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const LEVELS = ["Puny", "Puny", "Warming Up", "Solid", "Credible"];
-const SAVE = "bulk-case1";
+/* The case being played. loadCase() fills these from CASES. */
+let C, SOURCES, SPOTS, INTRO, NOOK, NOOK_DONE, WARMUP, WITNESSES, CLOSING_INTRO, CLOSING, VERDICT;
+function loadCase(c) { C = c; ({ SOURCES, SPOTS, INTRO, NOOK, NOOK_DONE, WARMUP, WITNESSES, CLOSING_INTRO, CLOSING, VERDICT } = c); }
 class Retry extends Error {}
 
-const fresh = () => ({ step: 0, hp: 4, found: [], miss: {} });
+const fresh = () => ({ step: 0, hp: C ? C.lives : 4, found: [], miss: {} });
 let S = fresh();
 const store = {
-  get() { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.step > 0 && s.step < 6 ? Object.assign(fresh(), s) : null; } catch { return null; } },
-  set() { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch {} },
-  clear() { try { localStorage.removeItem(SAVE); } catch {} }
+  key: () => "bulk-case" + C.id,
+  get() { try { const s = JSON.parse(localStorage.getItem(this.key())); return s && s.step > 0 && s.step < 6 ? Object.assign(fresh(), s) : null; } catch { return null; } },
+  set() { try { localStorage.setItem(this.key(), JSON.stringify(S)); } catch {} },
+  clear() { try { localStorage.removeItem(this.key()); } catch {} }
 };
 
 /* ---------- sound (off until the player turns it on) ---------- */
@@ -35,15 +38,15 @@ function setSprite(who, pose, effect) {
   const img = $("sprite"), file = who && CAST[who].poses[pose];
   if (!file) { img.hidden = true; img.dataset.who = ""; return; }
   const changed = img.dataset.who !== who;
-  img.src = `img/${file}.webp`; img.dataset.who = who; img.hidden = false;
+  img.src = `img/${file}.webp`; img.dataset.who = who; img.hidden = false; img.dataset.edge = (CAST[who].edge || {})[pose] || "";
   img.className = ""; void img.offsetWidth;
   img.className = effect || (changed ? "in" : "");
 }
 function drawMeter() {
-  const word = LEVELS[S.hp];
+  const word = LEVELS[S.hp + 4 - C.lives];
   $("meter-word").textContent = word;
-  $("meter").setAttribute("aria-label", `Credibility: ${word}, ${S.hp} of 4`);
-  document.querySelectorAll(".meter-bars i").forEach((b, i) => b.classList.toggle("off", i >= S.hp));
+  $("meter").setAttribute("aria-label", `Credibility: ${word}, ${S.hp} of ${C.lives}`);
+  document.querySelectorAll(".meter-bars i").forEach((b, i) => { b.hidden = i >= C.lives; b.classList.toggle("off", i >= S.hp); });
 }
 let typing = null;
 function typeLine(text) {
@@ -103,9 +106,11 @@ async function knockedOut() {
   clearPanel();
   await say("judge", "calm", "Counsel, your credibility is gone. I’m calling a short recess.");
   await say("bulk", "calm", "Everybody misses a lift. Reset your form, reread the sources, and run this part again. I’ve got you.");
-  S.hp = 4; drawMeter(); store.set();
+  S.hp = C.lives; drawMeter(); store.set();
   throw new Retry();
 }
+
+const shuffled = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 
 /* Ask a question until it's answered correctly. key = null means no penalty. */
 function quiz({ heading, extra, q, key }) {
@@ -113,7 +118,7 @@ function quiz({ heading, extra, q, key }) {
   setSprite("bulk", "calm"); speak("bulk", key ? "Take your time. Think about what you can back up." : "No pressure. This one’s just a warm-up.");
   return new Promise(done => {
     const h = el("h2", { textContent: heading, tabIndex: -1 }), list = el("div", { className: "choices" }), slot = el("div");
-    q.choices.forEach(c => {
+    (C.shuffle ? shuffled(q.choices) : q.choices).forEach(c => {
       const b = el("button", { type: "button", textContent: c.text });
       b.onclick = () => {
         if (c.ok) {
@@ -153,7 +158,7 @@ function sourceView(id, onPick) {
 }
 function sourceBrowser(onPick) {
   const tabs = el("div", { className: "tabs" }), body = el("div");
-  if (!S.found.length) return el("p", { textContent: "No sources yet. Search the Nap Nook to collect some.", style: "margin-top:1rem" });
+  if (!S.found.length) return el("p", { textContent: "No sources yet. Search the library to collect some.", style: "margin-top:1rem" });
   const open = id => { [...tabs.children].forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id)); body.replaceChildren(sourceView(id, onPick)); };
   S.found.forEach(id => { const b = el("button", { type: "button", textContent: SOURCES[id].short }); b.dataset.id = id; b.onclick = () => open(id); tabs.append(b); });
   open(S.found[0]);
@@ -200,8 +205,29 @@ async function investigate() {
   await quiz({ heading: WARMUP.ask, q: WARMUP, key: null });
 }
 
-async function testimony(w, idx) {
-  const key = w.who + "-find";
+/* Show the sources and wait for a line to be picked. Returns null if the player backs out. */
+async function present(heading, frame, line, canCancel) {
+  const pick = await new Promise(done => {
+    setSprite("bulk", "calm"); speak("bulk", line); delete $("talk").dataset.testimony; $("talk").onclick = null; $("actions").replaceChildren();
+    if (canCancel) { const c = el("button", { type: "button", className: "btn", textContent: "Never mind" }); c.onclick = () => done(null); $("actions").append(c); }
+    const h = el("h2", { textContent: heading, tabIndex: -1 });
+    showPanel(el("div", { className: "card" }, h, el("p", { className: "frame", textContent: frame }), sourceBrowser((s, at) => done({ s, at }))));
+    h.focus({ preventScroll: true });
+  });
+  clearPanel();
+  return pick;
+}
+async function wrongEvidence(key, why, hint) {
+  const out = loseCredibility(key);
+  await say("gainos", "smug", C.taunt);
+  await say("bulk", "worry", why);
+  if (S.miss[key] >= C.hintAfter) await say("bulk", "calm", "Here’s a spot: " + hint);
+  if (out) await knockedOut();
+}
+const matches = (pick, a) => pick.s === a.source && pick.at === a.at;
+
+async function testimony(w) {
+  const key = w.who + "-find", near = w.near || {};
   let i = 0;
   for (;;) {
     const act = await new Promise(done => {
@@ -217,28 +243,27 @@ async function testimony(w, idx) {
     else if (act === "next") i = (i + 1) % w.lines.length;
     else if (act === "press") { await say("bulk", "calm", "Hold up. Tell us more about that."); await scene(w.lines[i].press); }
     else {
-      const pick = await new Promise(done => {
-        speak("bulk", "Which line in our sources answers that statement?"); delete $("talk").dataset.testimony;
-        const c = el("button", { type: "button", className: "btn", textContent: "Never mind" }); c.onclick = () => done(null); $("actions").replaceChildren(c);
-        const h = el("h2", { textContent: "Present your evidence", tabIndex: -1 });
-        showPanel(el("div", { className: "card" }, h, el("p", { className: "frame", textContent: `${CAST[w.who].name}: “${w.lines[i].text.replace(/\u201c/g, "\u2018").replace(/\u201d/g, "\u2019")}”` }), sourceBrowser((s, at) => done({ s, at }))));
-        h.focus({ preventScroll: true });
-      });
-      clearPanel();
+      const said = w.lines[i].text.replace(/\u201c/g, "\u2018").replace(/\u201d/g, "\u2019");
+      const pick = await present("Present your evidence", `${CAST[w.who].name}: “${said}”`, "Which line in our sources answers that statement?", true);
       if (!pick) continue;
-      const a = w.answer, lineOk = a.lines.includes(i), srcOk = pick.s === a.source;
+      const a = w.answer, lineOk = a.lines.includes(i);
       await cutin("CITE IT!", "point");
-      if (lineOk && srcOk && pick.at === a.at) return;
-      const out = loseCredibility(key);
-      await say("gainos", "smug", "Is that all? My gains remain. Yours do not.");
-      const [why, ref] = pick.s === "snap" ? ["That flyer comes from the company selling Pre-Snap. We can’t build our case on an ad.", "par14_7"]
-        : !lineOk ? ["That statement isn’t the weak spot. Look for one that claims more than the evidence shows.", null]
-        : srcOk ? ["Right source, wrong line. Read the other lines and find the one that answers this claim.", null]
-        : ["That source is solid, but it doesn’t answer this claim. Try a different one.", null];
-      await say("bulk", "worry", why + (ref ? ` Review ${REFS[ref]}.` : ""));
-      if (S.miss[key] >= 2) await say("bulk", "calm", "Here’s a spot: " + w.hint);
-      if (out) await knockedOut();
+      if (lineOk && matches(pick, a)) break;
+      await wrongEvidence(key, pick.s === C.adSource ? `${C.adWhy} Review ${REFS.par14_7}.`
+        : !lineOk ? "That statement isn’t the weak spot. Look for one that claims more than the evidence shows."
+        : near[pick.s + ":" + pick.at] ? near[pick.s + ":" + pick.at]
+        : pick.s === a.source ? "Right source, wrong line. Read the other lines and find the one that answers this claim."
+        : "That source is solid, but it doesn’t answer this claim. Try a different one.", w.hint);
     }
+  }
+  const f = w.followUp;
+  if (!f) return;
+  await scene(f.before);
+  for (;;) {
+    const pick = await present("Present a second piece of evidence", f.ask, "One more lift. Which line finishes the argument?", false);
+    await cutin("CITE IT!", "point");
+    if (matches(pick, f.answer)) return;
+    await wrongEvidence(key, f.near[pick.s + ":" + pick.at] || "That line doesn’t answer the question. Read it again and check what it’s really asking.", f.hint);
   }
 }
 
@@ -247,7 +272,7 @@ async function examine(idx) {
   setBg("court"); await scene(w.intro);
   for (;;) {
     try {
-      await testimony(w, idx);
+      await testimony(w);
       for (const [who, pose, text] of w.reveal) await say(who, pose, text, pose === "shock" ? "break" : "");
       const c = w.cite;
       const ok = await quiz({ heading: c.ask, extra: el("p", { className: "frame", textContent: c.frame }), key: w.who + "-cite",
@@ -277,7 +302,8 @@ async function closing() {
 }
 
 /* ---------- leaderboard (Google Sheet, see Code.gs) ---------- */
-const BOARD_URL = "https://script.google.com/macros/s/AKfycbyWI4voTFsL777xgL0UmY0d9_RHQyAM3hiIzrHfJwfKXaw57I_YWa_6brXQcZyA1I2DAA/exec", BOARD = "bulk1";
+const BOARD_URL = "https://script.google.com/macros/s/AKfycbyWI4voTFsL777xgL0UmY0d9_RHQyAM3hiIzrHfJwfKXaw57I_YWa_6brXQcZyA1I2DAA/exec";
+const boardName = () => "bulk" + C.id;
 const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch {} return v || ""; };
 let player = keep("bulk-player");
 if (!/^p[a-f0-9]{32}$/.test(player)) player = keep("bulk-player", "p" + [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join(""));
@@ -291,14 +317,15 @@ async function askBoard(data) {
 }
 function boardTable(rows) {
   if (!rows.length) return el("p", { className: "src-meta", textContent: "No scores yet. Yours could be first." });
-  return el("table", {}, el("caption", { className: "sr", textContent: "Top 10 scores for Case 1" }),
+  return el("table", {}, el("caption", { className: "sr", textContent: `Top 10 scores for Case ${C.id}` }),
     el("thead", {}, el("tr", {}, ...["Rank", "Nickname", "Score"].map(t => el("th", { scope: "col", textContent: t })))),
     el("tbody", {}, ...rows.map((x, i) => el("tr", { className: x.me ? "me" : "" }, el("td", { textContent: i + 1 }), el("td", { textContent: x.name + (x.me ? " (you)" : "") }), el("td", { textContent: `${x.score} / 20` })))));
 }
 async function fillBoard(box) {
   box.replaceChildren(el("p", { className: "src-meta", textContent: "Loading scores…" }));
+  const name = boardName();
   let out;
-  try { out = boardTable((await askBoard({ action: "list" })).boards[BOARD]); }
+  try { out = boardTable((await askBoard({ action: "list" })).boards[name]); }
   catch { out = el("p", { className: "src-meta", textContent: "The leaderboard could not be loaded. You can still play." }); }
   if (!box.dataset.posted) box.replaceChildren(out);
 }
@@ -315,9 +342,9 @@ function boardCard(total) {
     if (!name) { msg.textContent = "Enter a nickname first."; nick.focus(); return; }
     keep("bulk-nick", name); post.disabled = true; msg.textContent = "Posting…";
     try {
-      const r = await askBoard({ action: "post", name, mode: BOARD, score: total });
+      const r = await askBoard({ action: "post", name, mode: boardName(), score: total });
       if (r.error) msg.textContent = r.error + ".";
-      else { box.dataset.posted = "1"; box.replaceChildren(boardTable(r.boards[BOARD])); msg.textContent = r.kept ? "Your earlier, higher score stays on the board." : "Your score is on the board."; }
+      else { box.dataset.posted = "1"; box.replaceChildren(boardTable(r.boards[boardName()])); msg.textContent = r.kept ? "Your earlier, higher score stays on the board." : "Your score is on the board."; }
     } catch { msg.textContent = "The score did not post. Check your connection and try again."; }
     post.disabled = false;
   };
@@ -327,10 +354,12 @@ function boardCard(total) {
     el("p", { className: "src-meta", textContent: "Posting is optional. Anyone with the game link can see the nickname, so don’t use your real name." }), msg, box);
 }
 function openBoard() {
-  const box = el("div"), shut = el("button", { type: "button", textContent: "Close" });
-  const d = el("dialog", {}, el("div", { className: "record-head" }, el("h2", { textContent: "Leaderboard", id: "board-h" }), shut), box);
+  const tabs = el("div", { className: "tabs" }), holder = el("div"), shut = el("button", { type: "button", textContent: "Close" });
+  const d = el("dialog", {}, el("div", { className: "record-head" }, el("h2", { textContent: "Leaderboard", id: "board-h" }), shut), tabs, holder);
+  const open = c => { loadCase(c); [...tabs.children].forEach((b, i) => b.setAttribute("aria-pressed", CASES[i] === c)); const box = el("div"); holder.replaceChildren(box); fillBoard(box); };
+  CASES.forEach(c => { const b = el("button", { type: "button", textContent: `Case ${c.id}` }); b.onclick = () => open(c); tabs.append(b); });
   d.setAttribute("aria-labelledby", "board-h"); shut.onclick = () => d.close(); d.onclose = () => d.remove();
-  document.body.append(d); d.showModal(); fillBoard(box);
+  document.body.append(d); d.showModal(); open(CASES[0]);
 }
 
 /* ---------- score ---------- */
@@ -345,23 +374,26 @@ function score() {
 }
 function results() {
   store.clear(); $("game").dataset.mode = "title";
-  const r = score(), pct = r.total / r.max, level = pct >= .9 ? "Credible" : pct >= .75 ? "Solid" : pct >= .5 ? "Warming Up" : "Puny";
+  const r = score(); bestScore(r.total);
+  const pct = r.total / r.max, level = pct >= .9 ? "Credible" : pct >= .75 ? "Solid" : pct >= .5 ? "Warming Up" : "Puny";
   const name = el("input", { type: "text", id: "who", autocomplete: "off", maxLength: 60 });
-  const again = el("button", { type: "button", className: "btn green", textContent: "Play again", style: "margin-top:1rem" });
-  again.onclick = () => { S = fresh(); play(); };
+  const again = el("button", { type: "button", className: "btn green", textContent: "Play again" });
+  again.onclick = () => begin(C);
+  const after = CASES[CASES.indexOf(C) + 1], home = el("button", { type: "button", className: "btn line", textContent: "All cases" }); home.onclick = cover;
+  const next = after && el("button", { type: "button", className: "btn line", textContent: `Try Case ${after.id}` }); if (next) next.onclick = () => begin(after);
   const para = CLOSING.map(q => q.choices.find(c => c.ok).text).join(" ");
-  const h = el("h1", { textContent: "Case closed: The Nap Nook on Trial", tabIndex: -1 });
+  const h = el("h1", { textContent: `Case closed: ${C.title}`, tabIndex: -1 });
   const wc = el("div", { className: "wc" }, el("h3", { textContent: "Works Cited" }));
-  [SOURCES.survey, SOURCES.okafor, SOURCES.reyes].forEach(s => wc.append(el("p", { innerHTML: s.cited })));
+  C.works.forEach(k => wc.append(el("p", { innerHTML: SOURCES[k].cited })));
   $("title").replaceChildren(el("div", { className: "results" },
     el("div", { className: "banner" }, el("div", {}, h, el("p", { className: "score", textContent: `${r.total} / ${r.max}` }), el("p", { textContent: `Credibility: ${level}. ${new Date().toLocaleDateString("en-US", { dateStyle: "long" })}` })), el("img", { src: "img/bulk-flex.webp", alt: "" })),
     el("div", { className: "card" }, el("label", { htmlFor: "who", textContent: "Your name, for a screenshot" }), name, el("p", { className: "src-meta", textContent: "Your name stays on this screen. It isn’t saved or sent anywhere." })),
     boardCard(r.total),
     el("div", { className: "card" }, el("table", {}, el("caption", { textContent: "How you scored" }),
       el("thead", {}, el("tr", {}, ...["Skill", "Review it in", "Points"].map(t => el("th", { scope: "col", textContent: t })))),
-      el("tbody", {}, ...r.rows.map(x => el("tr", {}, el("td", { textContent: x[0] }), el("td", { textContent: REFS[x[1]] }), el("td", { textContent: `${x[2]} / ${x[3]}` }))))), again),
-    el("div", { className: "card" }, el("h2", { textContent: "Your closing argument" }), el("p", { className: "built", textContent: para }), wc,
-      el("p", { className: "src-meta", style: "margin-top:1rem" }, el("strong", { textContent: "Evidence check: " }), "Okafor, Reyes, the survey, and the flyer are fictional, created for practice. Don’t cite them in your own writing."))));
+      el("tbody", {}, ...r.rows.map(x => el("tr", {}, el("td", { textContent: x[0] }), el("td", { textContent: REFS[x[1]] }), el("td", { textContent: `${x[2]} / ${x[3]}` }))))), el("div", { className: "btns" }, next, again, home)),
+    el("div", { className: "card" }, el("h2", { textContent: "Your closing argument" }), el("p", { className: "src-meta", textContent: "The Works Cited list includes every source you cited in court." }), el("p", { className: "built", textContent: para }), wc,
+      el("p", { className: "src-meta", style: "margin-top:1rem" }, el("strong", { textContent: "Evidence check: " }), C.fiction))));
   $("title").scrollTop = 0; h.focus({ preventScroll: true });
 }
 
@@ -370,27 +402,41 @@ async function play() {
   $("title").replaceChildren(); $("game").dataset.mode = "play"; clearPanel(); drawMeter();
   if (S.step === 0) { setBg("court"); await scene(INTRO); S.step = 1; store.set(); }
   if (S.step === 1) { await investigate(); S.step = 2; store.set(); }
-  while (S.step < 5) { await examine(S.step - 2); S.step++; S.hp = 4; drawMeter(); store.set(); }
+  while (S.step < 5) { await examine(S.step - 2); S.step++; S.hp = C.lives; drawMeter(); store.set(); }
   await closing(); S.step = 6;
   for (const [who, pose, text] of VERDICT) await say(who, pose, text, pose === "shock" ? "break" : "");
   results();
 }
 function cover() {
-  const saved = store.get();
-  const start = el("button", { type: "button", className: "btn green", textContent: saved ? "Start over" : "Start the case" });
-  start.onclick = () => { S = fresh(); store.clear(); play(); };
-  const cont = saved && el("button", { type: "button", className: "btn", textContent: "Continue" });
+  $("game").dataset.mode = "title";
+  const cards = CASES.map(c => {
+    loadCase(c);
+    const saved = store.get(), best = bestScore();
+    const start = el("button", { type: "button", className: "btn green", textContent: saved ? "Start over" : `Start Case ${c.id}` });
+    start.onclick = () => begin(c);
+    const cont = saved && el("button", { type: "button", className: "btn", textContent: "Continue" });
+    if (cont) cont.onclick = () => { loadCase(c); S = saved; play(); };
+    return el("section", { className: "case" },
+      el("p", { className: "case-meta", textContent: `Case ${c.id}. ${c.level}. ${c.minutes}.${best === "" ? "" : ` Your best: ${best} / 20.`}` }),
+      el("h2", { textContent: c.title }), el("p", { textContent: c.blurb }), el("div", { className: "btns" }, cont, start));
+  });
   const top = el("button", { type: "button", className: "btn", textContent: "Leaderboard" }); top.onclick = openBoard;
-  if (cont) cont.onclick = () => { S = saved; play(); };
   $("title").replaceChildren(el("div", { className: "cover" },
     el("div", { className: "cover-text" },
       el("h1", { textContent: "The Credible Bulk: Burden of Proof" }),
-      el("p", { className: "sub", textContent: "Case 1: The Nap Nook on Trial" }),
-      el("p", { className: "what", textContent: "Gainos wants to close the library’s nap room. Collect sources, question his witnesses, and cite the evidence that proves them wrong. Plan on 10 to 15 minutes." }),
-      el("div", { className: "btns" }, cont, start, top),
-      el("p", { className: "fine", textContent: "The sources in this case are fictional. The rules come from Joining the Conversation: Moves for Academic Writing by David Vonk (CC BY 4.0)." })),
+      el("p", { className: "what", textContent: "Collect sources, question the villains, and cite the evidence that proves them wrong. Each case gets harder." }),
+      ...cards, top,
+      el("p", { className: "fine", textContent: "The sources in these cases are fictional. The rules come from Joining the Conversation: Moves for Academic Writing by David Vonk (CC BY 4.0)." })),
     el("div", { className: "cover-art" }, el("img", { className: "hero", src: "img/bulk-point.webp", alt: "The Credible Bulk, a green-skinned, bald, goateed bodybuilder in glasses, a purple blazer, and a CITE IT tank top, pointing at you." }))));
+  $("title").scrollTop = 0;
 }
+function begin(c) { loadCase(c); S = fresh(); store.clear(); play(); }
+function bestScore(total) {
+  const old = keep(`bulk-best${C.id}`);
+  if (total === undefined) return old;
+  if (old === "" || total > Number(old)) keep(`bulk-best${C.id}`, String(total));
+}
+
 $("record-btn").onclick = () => { $("record-body").replaceChildren(sourceBrowser(null)); $("record").showModal(); };
 $("record-close").onclick = () => $("record").close();
 $("sound-btn").onclick = e => {
