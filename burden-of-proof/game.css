@@ -14,6 +14,8 @@ h1, h2, h3, p { margin: 0; }
 #bg { position: absolute; inset: 0; background: var(--deep) center top / cover no-repeat; transition: opacity .4s; }
 #bg.court { background-image: url(img/bg-court.jpg); }
 #bg.nook { background-image: url(img/bg-nook.jpg); }
+#bg.lobby { background-image: url(img/bg-lobby.jpg); }
+#bg.lair { background-image: url(img/bg-lair.jpg); }
 #game > header, #scene, #talk { position: relative; }
 
 #hud { z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .625rem .875rem; flex-wrap: wrap; }

@@ -178,7 +178,7 @@ addEventListener("resize", placeSpots);
 
 /* ---------- parts of the case ---------- */
 async function investigate() {
-  setBg("nook"); await scene(NOOK);
+  setBg(C.bg || "nook"); await scene(NOOK);
   while (S.found.length < SPOTS.length) {
     const spot = await new Promise(done => {
       setSprite(null); speak("bulk", `Where should we look? ${S.found.length} of ${SPOTS.length} sources found.`);
@@ -224,10 +224,11 @@ async function wrongEvidence(key, why, hint) {
   if (S.miss[key] >= C.hintAfter) await say("bulk", "calm", "Here’s a spot: " + hint);
   if (out) await knockedOut();
 }
-const matches = (pick, a) => pick.s === a.source && pick.at === a.at;
+/* a.also lists other lines that answer the same claim equally well. */
+const matches = (pick, a) => [a, ...(a.also || [])].some(x => pick.s === x.source && pick.at === x.at);
 
 async function testimony(w) {
-  const key = w.who + "-find", near = w.near || {};
+  const key = w.who + "-find", near = w.near || {}, lineNear = w.lineNear || {};
   let i = 0;
   for (;;) {
     const act = await new Promise(done => {
@@ -250,20 +251,23 @@ async function testimony(w) {
       await cutin("CITE IT!", "point");
       if (lineOk && matches(pick, a)) break;
       await wrongEvidence(key, pick.s === C.adSource ? `${C.adWhy} Review ${REFS.par14_7}.`
-        : !lineOk ? "That statement isn’t the weak spot. Look for one that claims more than the evidence shows."
+        : !lineOk ? lineNear[i] || "That statement isn’t the weak spot. Look for one that claims more than the evidence shows."
         : near[pick.s + ":" + pick.at] ? near[pick.s + ":" + pick.at]
         : pick.s === a.source ? "Right source, wrong line. Read the other lines and find the one that answers this claim."
         : "That source is solid, but it doesn’t answer this claim. Try a different one.", w.hint);
     }
   }
-  const f = w.followUp;
-  if (!f) return;
-  await scene(f.before);
-  for (;;) {
-    const pick = await present("Present a second piece of evidence", f.ask, "One more lift. Which line finishes the argument?", false);
+  /* followUp is one more step, or a list of steps. */
+  const steps = [].concat(w.followUp || []);
+  for (const [n, f] of steps.entries()) {
+   await scene(f.before);
+   for (;;) {
+    const last = n === steps.length - 1;
+    const pick = await present(`Present a ${n ? "third" : "second"} piece of evidence`, f.ask, last ? "One more lift. Which line finishes the argument?" : "Good set. Which line answers that?", false);
     await cutin("CITE IT!", "point");
-    if (matches(pick, f.answer)) return;
+    if (matches(pick, f.answer)) break;
     await wrongEvidence(key, f.near[pick.s + ":" + pick.at] || "That line doesn’t answer the question. Read it again and check what it’s really asking.", f.hint);
+   }
   }
 }
 
