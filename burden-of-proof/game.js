@@ -18,22 +18,8 @@ const store = {
   clear() { try { localStorage.removeItem(this.key()); } catch {} }
 };
 
-/* ---------- sound (off until the player turns it on) ---------- */
-let audio = null, soundOn = false;
-function tone(freq, dur, type = "square", vol = 0.04, to = freq) {
-  if (!soundOn) return;
-  const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
-}
-const sfx = {
-  next: () => tone(520, .06), boom: () => { tone(160, .5, "sawtooth", .16, 40); tone(880, .18, "square", .05, 440); },
-  bad: () => tone(220, .3, "triangle", .12, 110), good: () => { tone(523, .12, "triangle", .1); setTimeout(() => tone(784, .22, "triangle", .1), 110); }
-};
-
 /* ---------- drawing the scene ---------- */
-function setBg(name) { $("bg").className = name; }
+function setBg(name) { $("bg").className = name; sound.music(name === "court" ? "court" : "calm"); }
 function setSprite(who, pose, effect) {
   const img = $("sprite"), file = who && CAST[who].poses[pose];
   if (!file) { img.hidden = true; img.dataset.who = ""; return; }
@@ -49,25 +35,27 @@ function drawMeter() {
   document.querySelectorAll(".meter-bars i").forEach((b, i) => { b.hidden = i >= C.lives; b.classList.toggle("off", i >= S.hp); });
 }
 let typing = null;
-function typeLine(text) {
+function typeLine(text, who) {
   clearInterval(typing); typing = null;
   const p = $("line"), done = document.createTextNode(""), todo = el("span", { className: "todo", textContent: text });
   p.replaceChildren(done, todo);
   if (calmMotion.matches) { finishLine(text); return; }
   let i = 0;
   typing = setInterval(() => {
-    i += 2; done.data = text.slice(0, i); todo.textContent = text.slice(i);
+    i += 2; if (i % 6 === 0 && /\w/.test(text[i] || "")) sfx.talk(who); done.data = text.slice(0, i); todo.textContent = text.slice(i);
     if (i >= text.length) finishLine(text);
   }, 28);
 }
 function finishLine(text) { clearInterval(typing); typing = null; $("line").textContent = text; }
 function clearPanel() { $("panel").hidden = true; $("panel").replaceChildren(); }
 function showPanel(...kids) { const p = $("panel"); p.replaceChildren(...kids); p.hidden = false; p.scrollTop = 0; }
-function speak(who, text) { $("speaker").textContent = who ? CAST[who].name : ""; typeLine(text); $("live").textContent = `${who ? CAST[who].name + ": " : ""}${text}`; }
+function speak(who, text) { $("speaker").textContent = who ? CAST[who].name : ""; typeLine(text, who); $("live").textContent = `${who ? CAST[who].name + ": " : ""}${text}`; }
 
 /* ---------- talking ---------- */
 function say(who, pose, text, effect) {
   delete $("talk").dataset.testimony;
+  if (who === "judge" && $("sprite").dataset.who !== "judge") sfx.gavel();
+  if (pose === "shock") effect === "break" ? sfx.shock() : sfx.gasp();
   setSprite(who, pose, effect); speak(who, text);
   return new Promise(done => {
     const next = el("button", { type: "button", className: "btn", textContent: "Next" });
@@ -85,7 +73,7 @@ async function scene(lines) { for (const [who, pose, text] of lines) await say(w
 function cutin(word, pose) {
   const c = $("cutin");
   $("cutin-word").textContent = word; $("cutin-img").src = `img/${CAST.bulk.poses[pose]}.webp`;
-  c.hidden = false; sfx.boom();
+  c.hidden = false; pose === "flex" ? sfx.win() : sfx.cite();
   return new Promise(done => setTimeout(() => { c.hidden = true; done(); }, 1150));
 }
 
@@ -103,7 +91,7 @@ function loseCredibility(key) {
   return S.hp <= 0;
 }
 async function knockedOut() {
-  clearPanel();
+  clearPanel(); sfx.recess();
   await say("judge", "calm", "Counsel, your credibility is gone. I’m calling a short recess.");
   await say("bulk", "calm", "Everybody misses a lift. Reset your form, reread the sources, and run this part again. I’ve got you.");
   S.hp = C.lives; drawMeter(); store.set();
@@ -192,7 +180,7 @@ async function investigate() {
       ($("spots").querySelector("button:not(.done)")).focus({ preventScroll: true });
     });
     $("spots").replaceChildren();
-    if (!S.found.includes(spot.id)) { S.found.push(spot.id); store.set(); sfx.good(); }
+    if (!S.found.includes(spot.id)) { S.found.push(spot.id); store.set(); sfx.found(); }
     await scene(spot.say);
     await new Promise(done => {
       setSprite(null); speak(null, `${SOURCES[spot.id].short} added to the Court Record.`);
@@ -242,7 +230,7 @@ async function testimony(w) {
     finishLine(w.lines[i].text);
     if (act === "back") i--;
     else if (act === "next") i = (i + 1) % w.lines.length;
-    else if (act === "press") { await say("bulk", "calm", "Hold up. Tell us more about that."); await scene(w.lines[i].press); }
+    else if (act === "press") { sfx.press(); await say("bulk", "calm", "Hold up. Tell us more about that."); await scene(w.lines[i].press); }
     else {
       const said = w.lines[i].text.replace(/\u201c/g, "\u2018").replace(/\u201d/g, "\u2019");
       const pick = await present("Present your evidence", `${CAST[w.who].name}: “${said}”`, "Which line in our sources answers that statement?", true);
@@ -377,7 +365,7 @@ function score() {
   return { rows, total: rows.reduce((t, r) => t + r[2], 0), max: rows.reduce((t, r) => t + r[3], 0) };
 }
 function results() {
-  store.clear(); $("game").dataset.mode = "title";
+  store.clear(); $("game").dataset.mode = "title"; sound.music("calm");
   const r = score(); bestScore(r.total);
   const pct = r.total / r.max, level = pct >= .9 ? "Credible" : pct >= .75 ? "Solid" : pct >= .5 ? "Warming Up" : "Puny";
   const name = el("input", { type: "text", id: "who", autocomplete: "off", maxLength: 60 });
@@ -412,7 +400,7 @@ async function play() {
   results();
 }
 function cover() {
-  $("game").dataset.mode = "title";
+  $("game").dataset.mode = "title"; sound.music("calm");
   const cards = CASES.map(c => {
     loadCase(c);
     const saved = store.get(), best = bestScore();
@@ -425,10 +413,12 @@ function cover() {
       el("h2", { textContent: c.title }), el("p", { textContent: c.blurb }), el("div", { className: "btns" }, cont, start));
   });
   const top = el("button", { type: "button", className: "btn", textContent: "Leaderboard" }); top.onclick = openBoard;
+  const noise = el("button", { type: "button", className: "btn", textContent: sound.label() }); noise.dataset.sound = ""; noise.onclick = () => sound.cycle();
   $("title").replaceChildren(el("div", { className: "cover" },
     el("div", { className: "cover-text" },
       el("h1", { textContent: "The Credible Bulk: Burden of Proof" }),
       el("p", { className: "what", textContent: "Collect sources, question the villains, and cite the evidence that proves them wrong. Each case gets harder." }),
+      el("div", { className: "btns noise" }, noise, el("span", { textContent: "Each press switches between on, effects only, and off." })),
       ...cards, top,
       el("p", { className: "fine", textContent: "The sources in these cases are fictional. The rules come from Joining the Conversation: Moves for Academic Writing by David Vonk (CC BY 4.0)." })),
     el("div", { className: "cover-art" }, el("img", { className: "hero", src: "img/bulk-point.webp", alt: "The Credible Bulk, a green-skinned, bald, goateed bodybuilder in glasses, a purple blazer, and a CITE IT tank top, pointing at you." }))));
@@ -443,9 +433,7 @@ function bestScore(total) {
 
 $("record-btn").onclick = () => { $("record-body").replaceChildren(sourceBrowser(null)); $("record").showModal(); };
 $("record-close").onclick = () => $("record").close();
-$("sound-btn").onclick = e => {
-  soundOn = !soundOn; if (soundOn && !audio) audio = new AudioContext();
-  e.target.textContent = `Sound: ${soundOn ? "on" : "off"}`; e.target.setAttribute("aria-pressed", soundOn); sfx.next();
-};
+$("sound-btn").onclick = () => sound.cycle();
+$("sound-btn").textContent = sound.label();
 Object.values(CAST).forEach(c => Object.values(c.poses).forEach(f => { new Image().src = `img/${f}.webp`; }));
 cover();
