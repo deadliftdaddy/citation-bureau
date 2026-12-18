@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Credible Bulk: Burden of Proof</title>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<main id="game" data-mode="title">
+  <div id="bg" aria-hidden="true"></div>
+
+  <header id="hud">
+    <div id="meter" role="img" aria-label="Credibility: Credible">
+      <span class="meter-name">Credibility</span>
+      <span class="meter-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <strong id="meter-word">Credible</strong>
+    </div>
+    <div class="hud-buttons">
+      <button type="button" id="record-btn">Court Record</button>
+      <button type="button" id="sound-btn" aria-pressed="false">Sound: off</button>
+    </div>
+  </header>
+
+  <section id="scene" aria-label="Scene">
+    <img id="sprite" alt="" hidden>
+    <div id="spots"></div>
+    <div id="panel" hidden></div>
+  </section>
+
+  <section id="talk" aria-label="Dialogue">
+    <p id="speaker"></p>
+    <p id="line"></p>
+    <div id="actions"></div>
+  </section>
+
+  <div id="cutin" aria-hidden="true" hidden><div class="rays"></div><img id="cutin-img" alt=""><div id="cutin-word"></div></div>
+  <div id="title"></div>
+  <p id="live" class="sr" aria-live="polite"></p>
+</main>
+
+<dialog id="record" aria-labelledby="record-h">
+  <div class="record-head"><h2 id="record-h">Court Record</h2><button type="button" id="record-close">Close</button></div>
+  <div id="record-body"></div>
+</dialog>
+
+<script src="case1.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
